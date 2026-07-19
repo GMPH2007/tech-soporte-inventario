@@ -15,6 +15,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             mysqli_stmt_bind_param($stmt, "ssid", $nombre, $categoria, $cantidad, $precio);
             if (mysqli_stmt_execute($stmt)) {
                 mysqli_stmt_close($stmt);
+
+                // Registrar en el historial de actividades
+                $user_name = isset($_SESSION['usuario_nombre']) ? $_SESSION['usuario_nombre'] : 'Usuario';
+                registrar_actividad($conexion, $user_name, "Agregó el producto '$nombre' ($cantidad unidades a $$precio)");
+
                 header("Location: index.php?msg=agregado");
                 exit();
             }

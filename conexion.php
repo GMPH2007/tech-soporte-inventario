@@ -76,4 +76,23 @@ $tabla_productos = "CREATE TABLE IF NOT EXISTS productos (
     fecha_creacion DATETIME DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;";
 mysqli_query($conexion, $tabla_productos);
+
+// Auto-crear tabla de historial de actividades
+$tabla_historial = "CREATE TABLE IF NOT EXISTS historial (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_nombre VARCHAR(100) NOT NULL,
+    accion VARCHAR(255) NOT NULL,
+    fecha DATETIME DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;";
+mysqli_query($conexion, $tabla_historial);
+
+// Función auxiliar para registrar actividad en el historial
+function registrar_actividad($conexion, $usuario_nombre, $accion) {
+    $stmt = mysqli_prepare($conexion, "INSERT INTO historial (usuario_nombre, accion) VALUES (?, ?)");
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "ss", $usuario_nombre, $accion);
+        mysqli_stmt_execute($stmt);
+        mysqli_stmt_close($stmt);
+    }
+}
 ?>

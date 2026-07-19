@@ -13,9 +13,10 @@ if ($res_stats && $row_stats = mysqli_fetch_assoc($res_stats)) {
     $stat_stock_bajo = $row_stats['stock_bajo'] ? $row_stats['stock_bajo'] : 0;
 }
 
-// Búsqueda y Filtrado
+// Búsqueda y Filtrados
 $busqueda = isset($_GET['buscar']) ? trim($_GET['buscar']) : '';
 $filtro_cat = isset($_GET['categoria']) ? trim($_GET['categoria']) : '';
+$filtro_estado = isset($_GET['estado']) ? trim($_GET['estado']) : '';
 
 // Mensajes flash
 $msg_success = "";
@@ -34,14 +35,14 @@ if (isset($_GET['msg'])) {
     <link rel="stylesheet" href="estilo.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="dashboard-body">
 
     <!-- Top Navigation Bar -->
     <header class="top-bar">
         <div class="brand">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
                 <line x1="8" y1="21" x2="16" y2="21"></line>
                 <line x1="12" y1="17" x2="12" y2="21"></line>
@@ -63,7 +64,7 @@ if (isset($_GET['msg'])) {
     <main class="container">
 
         <?php if (!empty($msg_success)): ?>
-            <div class="alert alert-success alert-dismissible">
+            <div class="alert alert-success alert-dismissible animated-fadeIn">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                 <span><?php echo htmlspecialchars($msg_success); ?></span>
             </div>
@@ -72,8 +73,8 @@ if (isset($_GET['msg'])) {
         <!-- Dashboard Header & Stats -->
         <div class="dashboard-header">
             <div>
-                <h1>Gestión de Inventario</h1>
-                <p>Monitorea y administra tus productos y servicios en tiempo real</p>
+                <h1>Gestión de Inventario y Control</h1>
+                <p>Monitorea tu stock, exporta informes y visualiza el historial en tiempo real</p>
             </div>
         </div>
 
@@ -174,9 +175,16 @@ if (isset($_GET['msg'])) {
                         <option value="Soporte/Reparación" <?php echo $filtro_cat == 'Soporte/Reparación' ? 'selected' : ''; ?>>Soporte/Reparación</option>
                     </select>
 
+                    <select name="estado" onchange="this.form.submit()">
+                        <option value="">Todos los estados</option>
+                        <option value="ok" <?php echo $filtro_estado == 'ok' ? 'selected' : ''; ?>>En Stock</option>
+                        <option value="bajo" <?php echo $filtro_estado == 'bajo' ? 'selected' : ''; ?>>Stock Bajo (<5)</option>
+                        <option value="agotado" <?php echo $filtro_estado == 'agotado' ? 'selected' : ''; ?>>Agotados (0)</option>
+                    </select>
+
                     <button type="submit" class="btn btn-secondary">Buscar</button>
                     
-                    <?php if (!empty($busqueda) || !empty($filtro_cat)): ?>
+                    <?php if (!empty($busqueda) || !empty($filtro_cat) || !empty($filtro_estado)): ?>
                         <a href="index.php" class="btn btn-light">Limpiar Filtros</a>
                     <?php endif; ?>
                 </form>
@@ -197,7 +205,7 @@ if (isset($_GET['msg'])) {
                     </thead>
                     <tbody>
                     <?php
-                    // Lógica de filtrado con prepared statements
+                    // Lógica de filtrado dinámico
                     $where = [];
                     $params = [];
                     $types = "";
@@ -212,6 +220,14 @@ if (isset($_GET['msg'])) {
                         $where[] = "categoria = ?";
                         $params[] = $filtro_cat;
                         $types .= "s";
+                    }
+
+                    if ($filtro_estado == 'ok') {
+                        $where[] = "cantidad >= 5";
+                    } elseif ($filtro_estado == 'bajo') {
+                        $where[] = "cantidad > 0 AND cantidad < 5";
+                    } elseif ($filtro_estado == 'agotado') {
+                        $where[] = "cantidad = 0";
                     }
 
                     $sql = "SELECT * FROM productos";
@@ -275,6 +291,43 @@ if (isset($_GET['msg'])) {
                 </table>
             </div>
         </div>
+
+        <!-- Seccion Historial de Actividades Recientes -->
+        <div class="card history-card">
+            <div class="card-header">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                <h3>Historial de Actividad Reciente</h3>
+            </div>
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha y Hora</th>
+                            <th>Usuario</th>
+                            <th>Acción Realizada</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php
+                    $res_h = mysqli_query($conexion, "SELECT * FROM historial ORDER BY id DESC LIMIT 5");
+                    if ($res_h && mysqli_num_rows($res_h) > 0) {
+                        while ($h = mysqli_fetch_assoc($res_h)) {
+                            $fecha_fmt = date("d/m/Y H:i:s", strtotime($h['fecha']));
+                            echo "<tr>
+                                    <td style='color: var(--text-muted); font-size:13px;'>$fecha_fmt</td>
+                                    <td><strong>".htmlspecialchars($h['usuario_nombre'])."</strong></td>
+                                    <td>".htmlspecialchars($h['accion'])."</td>
+                                  </tr>";
+                        }
+                    } else {
+                        echo "<tr><td colspan='3' class='text-center empty-state'>No hay actividades registradas aún.</td></tr>";
+                    }
+                    ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
     </main>
 
 </body>

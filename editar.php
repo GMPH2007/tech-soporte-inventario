@@ -21,6 +21,11 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             mysqli_stmt_bind_param($stmt, "ssidi", $nombre, $categoria, $cantidad, $precio, $id);
             if (mysqli_stmt_execute($stmt)) {
                 mysqli_stmt_close($stmt);
+
+                // Registrar en el historial de actividades
+                $user_name = isset($_SESSION['usuario_nombre']) ? $_SESSION['usuario_nombre'] : 'Usuario';
+                registrar_actividad($conexion, $user_name, "Editó el producto #$id ('$nombre')");
+
                 header("Location: index.php?msg=editado");
                 exit();
             } else {
@@ -60,7 +65,7 @@ if (!$producto) {
     <link rel="stylesheet" href="estilo.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 <body class="dashboard-body">
 
